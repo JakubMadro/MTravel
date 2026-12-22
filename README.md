@@ -13,13 +13,13 @@ Aplikacja na iPhone'a, która pilnuje kolejki kierowców we wspólnych przejazda
 
 Potrzebny jest Mac z Xcode 26 lub nowszym. Aplikacja działa na iOS 17 i nowszych.
 
-1. Pobierz `GoogleService-Info.plist` z konsoli Firebase (aplikacja iOS `com.jakubmadro.mtravel`) i włóż go do katalogu `MTravel`.
+1. Pobierz `GoogleService-Info.plist` z konsoli Firebase (aplikacja iOS `com.jakubmadro.mtravel`) i włóż go do katalogu `MTravel`. Git go pomija, bo repozytorium jest publiczne.
 2. Otwórz `MTravel.xcodeproj`, wybierz symulator iPhone'a i naciśnij ⌘R.
 3. Na własnym telefonie: w ustawieniach targetu MTravel, w zakładce Signing & Capabilities, wybierz swój Team.
 
 ## Firebase
 
-W projekcie Firebase muszą być włączone logowanie „Email/Password” i baza Firestore. Reguły dostępu są w `firebase/firestore.rules`. Trzeba je wysłać na serwer przed pierwszym użyciem i po każdej zmianie:
+W projekcie Firebase muszą być włączone logowanie „Email/Password” i baza Firestore. Reguły dostępu są w `firebase/firestore.rules`. Trzeba je wysłać na serwer przed pierwszym użyciem i po każdej zmianie. Można je wkleić w konsoli (Firestore Database, zakładka Rules) albo wysłać z terminala:
 
 ```sh
 cd firebase

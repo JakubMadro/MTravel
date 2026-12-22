@@ -5,3 +5,4 @@ build/
 *.xcresult
 node_modules/
 *-debug.log
+GoogleService-Info.plist
