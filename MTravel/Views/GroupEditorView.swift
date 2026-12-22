@@ -35,8 +35,12 @@ struct GroupEditorView: View {
                         TextField("Dodaj osobę", text: $newName)
                             .focused($isAddingMember)
                             .submitLabel(.done)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.words)
                             .onSubmit(addMember)
+                        // Zwykły przycisk w wierszu listy reaguje na dotknięcie całego wiersza, także pola.
                         Button("Dodaj", action: addMember)
+                            .buttonStyle(.borderless)
                             .disabled(newName.trimmed.isEmpty)
                     }
                 } header: {
@@ -124,6 +128,8 @@ private struct MemberRow: View {
     var body: some View {
         HStack {
             TextField("Imię", text: $member.name)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.words)
             if member.userID != nil {
                 Image(systemName: "iphone")
                     .foregroundStyle(.secondary)
