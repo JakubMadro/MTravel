@@ -6,10 +6,11 @@ final class CarpoolGroupTests: XCTestCase {
     private let bartek = Member(name: "Bartek")
     private let celina = Member(name: "Celina")
 
-    private var everyone: Set<UUID> { [ania.id, bartek.id, celina.id] }
+    private var everyone: Set<String> { [ania.id, bartek.id, celina.id] }
 
     private func makeGroup(_ rides: [Ride] = []) -> CarpoolGroup {
-        CarpoolGroup(name: "Praca", members: [ania, bartek, celina], rides: rides)
+        CarpoolGroup(name: "Praca", ownerID: "konto-ani", userIDs: ["konto-ani"],
+                     members: [ania, bartek, celina], rides: rides)
     }
 
     private func ride(_ day: Int, _ driver: Member, _ passengers: Member...) -> Ride {
@@ -31,7 +32,7 @@ final class CarpoolGroupTests: XCTestCase {
         for day in 1...6 {
             let driver = group.suggestedDriver(among: everyone)!
             drivers.append(driver.name)
-            group.save(Ride(date: Date(timeIntervalSince1970: Double(day) * 86_400), driverID: driver.id,
+            group.rides.append(Ride(date: Date(timeIntervalSince1970: Double(day) * 86_400), driverID: driver.id,
                             passengerIDs: everyone.subtracting([driver.id])))
         }
         XCTAssertEqual(drivers, ["Ania", "Bartek", "Celina", "Ania", "Bartek", "Celina"])
@@ -54,15 +55,52 @@ final class CarpoolGroupTests: XCTestCase {
         XCTAssertNil(group.suggestedDriver(among: [bartek.id]))
     }
 
-    func testSavingExistingRideReplacesIt() {
-        var edited = ride(1, ania, bartek)
-        var group = makeGroup([edited])
-        edited.driverID = bartek.id
-        edited.passengerIDs = [ania.id]
-        group.save(edited)
-        XCTAssertEqual(group.rides, [edited])
-        XCTAssertEqual(points(group), [-1, 1, 0])
+    func testEditedRideCanBeLeftOutOfSuggestion() {
+        let edited = ride(1, ania, bartek)
+        let group = makeGroup([edited])
         XCTAssertEqual(group.standings(excluding: edited.id).map(\.points), [0, 0, 0])
+        XCTAssertEqual(group.suggestedDriver(among: [ania.id, bartek.id], excluding: edited.id), ania)
+    }
+
+    func testRemovingLinkedMemberRevokesAccessAndCode() {
+        var group = makeGroup()
+        group.members[0].userID = "konto-ani"
+        group.members[1].userID = "konto-bartka"
+        group.userIDs.append("konto-bartka")
+        XCTAssertTrue(group.canRemove(group.members[1], asUser: "konto-ani"))
+        XCTAssertFalse(group.canRemove(group.members[0], asUser: "konto-ani"))
+        XCTAssertFalse(group.canRemove(group.members[0], asUser: "konto-bartka"))
+        XCTAssertTrue(group.canRemove(group.members[2], asUser: "konto-bartka"))
+
+        let oldCode = group.inviteCode
+        group.removeMember(bartek.id)
+        XCTAssertEqual(group.userIDs, ["konto-ani"])
+        XCTAssertNotEqual(group.inviteCode, oldCode)
+    }
+
+    func testLeavingOwnerHandsGroupOver() {
+        var group = makeGroup([ride(1, ania, bartek)])
+        group.members[0].userID = "konto-ani"
+        group.userIDs.append("konto-bartka")
+        let code = group.inviteCode
+        group.leave("konto-ani")
+        XCTAssertEqual(group.ownerID, "konto-bartka")
+        XCTAssertEqual(group.userIDs, ["konto-bartka"])
+        XCTAssertEqual(group.inviteCode, code)
+        XCTAssertEqual(group.members[0].isArchived, true)
+        XCTAssertNil(group.members[0].userID)
+        XCTAssertEqual(group.unassignedUserIDs, ["konto-bartka"])
+    }
+
+    func testInviteCode() {
+        let code = InviteCode.random()
+        XCTAssertEqual(code.count, InviteCode.length)
+        XCTAssertEqual(InviteCode.normalized(" " + InviteCode.formatted(code).lowercased()), code)
+    }
+
+    func testUniqueName() {
+        XCTAssertEqual(makeGroup().uniqueName("Darek"), "Darek")
+        XCTAssertEqual(makeGroup().uniqueName("ania"), "ania 2")
     }
 
     func testRemovingMemberKeepsHistory() {
@@ -82,7 +120,9 @@ final class CarpoolGroupTests: XCTestCase {
         group = makeGroup()
         group.members[1].name = " ania"
         XCTAssertNotNil(group.validationMessage)
-        XCTAssertNotNil(CarpoolGroup(name: "Praca", members: [ania]).validationMessage)
+        group = makeGroup()
+        group.members = [ania]
+        XCTAssertNotNil(group.validationMessage)
         group = makeGroup()
         for index in group.members.indices { group.members[index].canDrive = false }
         XCTAssertNotNil(group.validationMessage)

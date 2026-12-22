@@ -5,6 +5,7 @@ struct GroupEditorView: View {
 
     @State var group: CarpoolGroup
     let isNew: Bool
+    let userID: String
     let onSave: (CarpoolGroup) -> Void
 
     @State private var newName = ""
@@ -22,8 +23,10 @@ struct GroupEditorView: View {
                         if !member.isArchived {
                             MemberRow(member: $member)
                                 .swipeActions {
-                                    Button("Usuń", systemImage: "trash", role: .destructive) {
-                                        group.removeMember(member.id)
+                                    if group.canRemove(member, asUser: userID) {
+                                        Button("Usuń", systemImage: "trash", role: .destructive) {
+                                            group.removeMember(member.id)
+                                        }
                                     }
                                 }
                         }
@@ -52,6 +55,21 @@ struct GroupEditorView: View {
                                 Button("Przywróć") { restore(member.id) }
                             }
                         }
+                    }
+                }
+
+                let unassigned = group.unassignedUserIDs.filter { $0 != userID }
+                if group.ownerID == userID, !unassigned.isEmpty {
+                    Section {
+                        ForEach(unassigned, id: \.self) { account in
+                            HStack {
+                                Text("Konto bez imienia")
+                                Spacer()
+                                Button("Odłącz", role: .destructive) { group.removeAccess(account) }
+                            }
+                        }
+                    } footer: {
+                        Text("Te osoby dołączyły kodem, ale nie wybrały jeszcze, kim są w grupie.")
                     }
                 }
 
@@ -106,6 +124,11 @@ private struct MemberRow: View {
     var body: some View {
         HStack {
             TextField("Imię", text: $member.name)
+            if member.userID != nil {
+                Image(systemName: "iphone")
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Korzysta z aplikacji")
+            }
             Text("Prowadzi")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

@@ -1,9 +1,12 @@
 import SwiftUI
 
 struct GroupListView: View {
+    @Environment(Session.self) private var session
     @Environment(GroupStore.self) private var store
     @State private var path: [CarpoolGroup.ID] = []
     @State private var newGroup: CarpoolGroup?
+    @State private var isJoining = false
+    @State private var isDeletingAccount = false
 
     var body: some View {
         @Bindable var store = store
@@ -15,7 +18,9 @@ struct GroupListView: View {
                 }
             }
             .overlay {
-                if store.groups.isEmpty {
+                if !store.isLoaded {
+                    ProgressView()
+                } else if store.groups.isEmpty {
                     ContentUnavailableView {
                         Label("Brak grup", systemImage: "car.2")
                     } description: {
@@ -23,6 +28,7 @@ struct GroupListView: View {
                     } actions: {
                         Button("Utwórz grupę", action: createGroup)
                             .buttonStyle(.borderedProminent)
+                        Button("Mam kod zaproszenia") { isJoining = true }
                     }
                 }
             }
@@ -31,16 +37,35 @@ struct GroupListView: View {
                 GroupDetailView(groupID: id)
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu("Konto", systemImage: "person.crop.circle") {
+                        Section(store.userName) {
+                            Button("Wyloguj się", systemImage: "rectangle.portrait.and.arrow.right") { session.signOut() }
+                            Button("Usuń konto", systemImage: "trash", role: .destructive) { isDeletingAccount = true }
+                        }
+                    }
+                }
                 if !store.groups.isEmpty {
-                    Button("Nowa grupa", systemImage: "plus", action: createGroup)
+                    ToolbarItem(placement: .primaryAction) {
+                        Menu("Dodaj", systemImage: "plus") {
+                            Button("Nowa grupa", systemImage: "person.3", action: createGroup)
+                            Button("Mam kod zaproszenia", systemImage: "ticket") { isJoining = true }
+                        }
+                    }
                 }
             }
         }
         .sheet(item: $newGroup) { group in
-            GroupEditorView(group: group, isNew: true) { saved in
-                store.save(saved)
+            GroupEditorView(group: group, isNew: true, userID: store.userID) { saved in
+                store.create(saved)
                 path = [saved.id]
             }
+        }
+        .sheet(isPresented: $isJoining) {
+            JoinGroupView { path = [$0] }
+        }
+        .sheet(isPresented: $isDeletingAccount) {
+            DeleteAccountView()
         }
         .alert("Problem z danymi", isPresented: Binding(
             get: { store.errorMessage != nil },
@@ -53,7 +78,9 @@ struct GroupListView: View {
     }
 
     private func createGroup() {
-        newGroup = CarpoolGroup(name: "")
+        newGroup = CarpoolGroup(
+            name: "", ownerID: store.userID, userIDs: [store.userID],
+            members: [Member(name: store.userName, userID: store.userID)])
     }
 }
 

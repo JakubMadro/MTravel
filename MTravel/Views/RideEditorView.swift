@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Przejazd w trakcie edycji: jadący razem z kierowcą, którego można jeszcze zmienić.
 struct RideDraft: Identifiable {
-    var id = UUID()
+    var id = UUID().uuidString
     var isNew = true
     var date: Date
     var driverID: Member.ID
@@ -45,7 +45,13 @@ struct RideEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("Data", selection: $draft.date, displayedComponents: .date)
+                Section {
+                    DatePicker("Data", selection: $draft.date, displayedComponents: .date)
+                } footer: {
+                    if let other = group.ride(on: draft.date, excluding: draft.id) {
+                        Text("W tym dniu jest już zapisany przejazd. Kierowca: \(group.name(of: other.driverID)).")
+                    }
+                }
 
                 Section {
                     Picker("Kierowca", selection: $draft.driverID) {

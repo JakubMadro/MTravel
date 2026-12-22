@@ -2,23 +2,41 @@ import SwiftUI
 
 @main
 struct MTravelApp: App {
-    @State private var store = MTravelApp.makeStore()
+    @State private var session: Session?
+
+    init() {
+        _session = State(initialValue: FirebaseSetup.configure() ? Session() : nil)
+    }
 
     var body: some Scene {
         WindowGroup {
-            GroupListView()
-                .environment(store)
-                .environment(\.locale, PolishText.locale)
+            Group {
+                if let session {
+                    RootView().environment(session)
+                } else {
+                    ContentUnavailableView(
+                        "Brak konfiguracji Firebase", systemImage: "externaldrive.badge.xmark",
+                        description: Text("Dodaj plik GoogleService-Info.plist do katalogu MTravel i zbuduj aplikację ponownie."))
+                }
+            }
+            .environment(\.locale, PolishText.locale)
         }
     }
+}
 
-    private static func makeStore() -> GroupStore {
-        #if DEBUG
-        // Testy interfejsu startują zawsze z pustymi danymi.
-        if ProcessInfo.processInfo.arguments.contains("-uitest") {
-            return GroupStore(fileURL: .temporaryDirectory.appending(path: "\(UUID().uuidString).json"))
+private struct RootView: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        switch session.state {
+        case .loading:
+            ProgressView()
+        case .signedOut:
+            SignInView()
+        case .signedIn(let store):
+            GroupListView()
+                .environment(store)
+                .id(store.userID)
         }
-        #endif
-        return GroupStore()
     }
 }

@@ -61,34 +61,72 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		4D5400000000000000000009 /* Sources */ = {
+		4D5400000000000000000009 /* firebase-ios-sdk */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.3.0;
+			};
+		};
+		4D540000000000000000000A /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5400000000000000000009 /* firebase-ios-sdk */;
+			productName = FirebaseAuth;
+		};
+		4D540000000000000000000B /* FirebaseAuth in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 4D540000000000000000000A /* FirebaseAuth */;
+		};
+		4D540000000000000000000C /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5400000000000000000009 /* firebase-ios-sdk */;
+			productName = FirebaseCore;
+		};
+		4D540000000000000000000D /* FirebaseCore in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 4D540000000000000000000C /* FirebaseCore */;
+		};
+		4D540000000000000000000E /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5400000000000000000009 /* firebase-ios-sdk */;
+			productName = FirebaseFirestore;
+		};
+		4D540000000000000000000F /* FirebaseFirestore in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 4D540000000000000000000E /* FirebaseFirestore */;
+		};
+		4D5400000000000000000010 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4D540000000000000000000A /* Frameworks */ = {
+		4D5400000000000000000011 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4D540000000000000000000B /* FirebaseAuth */,
+				4D540000000000000000000D /* FirebaseCore */,
+				4D540000000000000000000F /* FirebaseFirestore */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4D540000000000000000000B /* Resources */ = {
+		4D5400000000000000000012 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4D540000000000000000000D /* MTravel */ = {
+		4D5400000000000000000014 /* MTravel */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 4D540000000000000000000C;
+			buildConfigurationList = 4D5400000000000000000013;
 			buildPhases = (
-				4D5400000000000000000009 /* Sources */,
-				4D540000000000000000000A /* Frameworks */,
-				4D540000000000000000000B /* Resources */,
+				4D5400000000000000000010 /* Sources */,
+				4D5400000000000000000011 /* Frameworks */,
+				4D5400000000000000000012 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -98,55 +136,60 @@
 				4D5400000000000000000002 /* MTravel */,
 			);
 			name = MTravel;
+			packageProductDependencies = (
+				4D540000000000000000000A /* FirebaseAuth */,
+				4D540000000000000000000C /* FirebaseCore */,
+				4D540000000000000000000E /* FirebaseFirestore */,
+			);
 			productName = MTravel;
 			productReference = 4D5400000000000000000001 /* MTravel.app */;
 			productType = "com.apple.product-type.application";
 		};
-		4D540000000000000000000E /* Sources */ = {
+		4D5400000000000000000015 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4D540000000000000000000F /* Frameworks */ = {
+		4D5400000000000000000016 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4D5400000000000000000010 /* Resources */ = {
+		4D5400000000000000000017 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4D5400000000000000000012 /* PBXContainerItemProxy */ = {
+		4D5400000000000000000019 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 4D5400000000000000000011 /* Project object */;
+			containerPortal = 4D5400000000000000000018 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 4D540000000000000000000D;
+			remoteGlobalIDString = 4D5400000000000000000014;
 			remoteInfo = MTravel;
 		};
-		4D5400000000000000000013 /* PBXTargetDependency */ = {
+		4D540000000000000000001A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 4D540000000000000000000D /* MTravel */;
-			targetProxy = 4D5400000000000000000012 /* PBXContainerItemProxy */;
+			target = 4D5400000000000000000014 /* MTravel */;
+			targetProxy = 4D5400000000000000000019 /* PBXContainerItemProxy */;
 		};
-		4D5400000000000000000015 /* MTravelTests */ = {
+		4D540000000000000000001C /* MTravelTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 4D5400000000000000000014;
+			buildConfigurationList = 4D540000000000000000001B;
 			buildPhases = (
-				4D540000000000000000000E /* Sources */,
-				4D540000000000000000000F /* Frameworks */,
-				4D5400000000000000000010 /* Resources */,
+				4D5400000000000000000015 /* Sources */,
+				4D5400000000000000000016 /* Frameworks */,
+				4D5400000000000000000017 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				4D5400000000000000000013 /* PBXTargetDependency */,
+				4D540000000000000000001A /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				4D5400000000000000000004 /* MTravelTests */,
@@ -156,51 +199,51 @@
 			productReference = 4D5400000000000000000003 /* MTravelTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		4D5400000000000000000016 /* Sources */ = {
+		4D540000000000000000001D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4D5400000000000000000017 /* Frameworks */ = {
+		4D540000000000000000001E /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4D5400000000000000000018 /* Resources */ = {
+		4D540000000000000000001F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4D5400000000000000000019 /* PBXContainerItemProxy */ = {
+		4D5400000000000000000020 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 4D5400000000000000000011 /* Project object */;
+			containerPortal = 4D5400000000000000000018 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 4D540000000000000000000D;
+			remoteGlobalIDString = 4D5400000000000000000014;
 			remoteInfo = MTravel;
 		};
-		4D540000000000000000001A /* PBXTargetDependency */ = {
+		4D5400000000000000000021 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 4D540000000000000000000D /* MTravel */;
-			targetProxy = 4D5400000000000000000019 /* PBXContainerItemProxy */;
+			target = 4D5400000000000000000014 /* MTravel */;
+			targetProxy = 4D5400000000000000000020 /* PBXContainerItemProxy */;
 		};
-		4D540000000000000000001C /* MTravelUITests */ = {
+		4D5400000000000000000023 /* MTravelUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 4D540000000000000000001B;
+			buildConfigurationList = 4D5400000000000000000022;
 			buildPhases = (
-				4D5400000000000000000016 /* Sources */,
-				4D5400000000000000000017 /* Frameworks */,
-				4D5400000000000000000018 /* Resources */,
+				4D540000000000000000001D /* Sources */,
+				4D540000000000000000001E /* Frameworks */,
+				4D540000000000000000001F /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				4D540000000000000000001A /* PBXTargetDependency */,
+				4D5400000000000000000021 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				4D5400000000000000000006 /* MTravelUITests */,
@@ -210,18 +253,18 @@
 			productReference = 4D5400000000000000000005 /* MTravelUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		4D5400000000000000000011 /* Project object */ = {
+		4D5400000000000000000018 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
-					4D540000000000000000000D = { };
-					4D5400000000000000000015 = { TestTargetID = 4D540000000000000000000D; };
-					4D540000000000000000001C = { TestTargetID = 4D540000000000000000000D; };
+					4D5400000000000000000014 = { };
+					4D540000000000000000001C = { TestTargetID = 4D5400000000000000000014; };
+					4D5400000000000000000023 = { TestTargetID = 4D5400000000000000000014; };
 				};
 			};
-			buildConfigurationList = 4D540000000000000000001D;
+			buildConfigurationList = 4D5400000000000000000024;
 			developmentRegion = pl;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -230,17 +273,20 @@
 			);
 			mainGroup = 4D5400000000000000000008;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4D5400000000000000000009 /* firebase-ios-sdk */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4D5400000000000000000007 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				4D540000000000000000000D /* MTravel */,
-				4D5400000000000000000015 /* MTravelTests */,
-				4D540000000000000000001C /* MTravelUITests */,
+				4D5400000000000000000014 /* MTravel */,
+				4D540000000000000000001C /* MTravelTests */,
+				4D5400000000000000000023 /* MTravelUITests */,
 			);
 		};
-		4D540000000000000000001E /* Debug */ = {
+		4D5400000000000000000025 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -264,7 +310,7 @@
 			};
 			name = Debug;
 		};
-		4D540000000000000000001F /* Release */ = {
+		4D5400000000000000000026 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -285,16 +331,16 @@
 			};
 			name = Release;
 		};
-		4D540000000000000000001D /* Configurations proj */ = {
+		4D5400000000000000000024 /* Configurations proj */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4D540000000000000000001E /* Debug */,
-				4D540000000000000000001F /* Release */,
+				4D5400000000000000000025 /* Debug */,
+				4D5400000000000000000026 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		4D5400000000000000000020 /* Debug */ = {
+		4D5400000000000000000027 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -309,7 +355,7 @@
 			};
 			name = Debug;
 		};
-		4D5400000000000000000021 /* Release */ = {
+		4D5400000000000000000028 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -324,16 +370,16 @@
 			};
 			name = Release;
 		};
-		4D540000000000000000000C /* Configurations MTravel */ = {
+		4D5400000000000000000013 /* Configurations MTravel */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4D5400000000000000000020 /* Debug */,
-				4D5400000000000000000021 /* Release */,
+				4D5400000000000000000027 /* Debug */,
+				4D5400000000000000000028 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		4D5400000000000000000022 /* Debug */ = {
+		4D5400000000000000000029 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
@@ -342,7 +388,7 @@
 			};
 			name = Debug;
 		};
-		4D5400000000000000000023 /* Release */ = {
+		4D540000000000000000002A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
@@ -351,16 +397,16 @@
 			};
 			name = Release;
 		};
-		4D5400000000000000000014 /* Configurations MTravelTests */ = {
+		4D540000000000000000001B /* Configurations MTravelTests */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4D5400000000000000000022 /* Debug */,
-				4D5400000000000000000023 /* Release */,
+				4D5400000000000000000029 /* Debug */,
+				4D540000000000000000002A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		4D5400000000000000000024 /* Debug */ = {
+		4D540000000000000000002B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				PRODUCT_BUNDLE_IDENTIFIER = com.jakubmadro.mtravel.uitests;
@@ -368,7 +414,7 @@
 			};
 			name = Debug;
 		};
-		4D5400000000000000000025 /* Release */ = {
+		4D540000000000000000002C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				PRODUCT_BUNDLE_IDENTIFIER = com.jakubmadro.mtravel.uitests;
@@ -376,15 +422,15 @@
 			};
 			name = Release;
 		};
-		4D540000000000000000001B /* Configurations MTravelUITests */ = {
+		4D5400000000000000000022 /* Configurations MTravelUITests */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4D5400000000000000000024 /* Debug */,
-				4D5400000000000000000025 /* Release */,
+				4D540000000000000000002B /* Debug */,
+				4D540000000000000000002C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 	};
-	rootObject = 4D5400000000000000000011 /* Project object */;
+	rootObject = 4D5400000000000000000018 /* Project object */;
 }

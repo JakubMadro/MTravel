@@ -1,0 +1,82 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function groupPath(groupID) {
+      return /databases/$(database)/documents/groups/$(groupID);
+    }
+
+    function isMember(groupID) {
+      return signedIn() && request.auth.uid in get(groupPath(groupID)).data.userIDs;
+    }
+
+    match /groups/{groupID} {
+      function validGroup() {
+        let group = request.resource.data;
+        return group.keys().hasOnly(['name', 'ownerID', 'userIDs', 'inviteCode', 'joinCode', 'members'])
+          && group.name is string && group.name.size() > 0 && group.name.size() <= 100
+          && group.inviteCode is string && group.inviteCode.size() == 8
+          && group.members is map && group.members.size() <= 100
+          && group.userIDs is list && group.userIDs.size() <= 50
+          && group.ownerID in group.userIDs;
+      }
+
+      // Nikogo nie można dopisać za niego. Właściciel może odłączyć każdego, inni tylko siebie.
+      function allowedAccessChange() {
+        let before = resource.data.userIDs;
+        let after = request.resource.data.userIDs;
+        let isOwner = resource.data.ownerID == request.auth.uid;
+        return before.hasAll(after)
+          && (isOwner || before.removeAll(after).hasOnly([request.auth.uid]))
+          && (isOwner || request.resource.data.ownerID == resource.data.ownerID);
+      }
+
+      // Osoba spoza grupy może tylko dopisać siebie, podając aktualny kod zaproszenia.
+      function joinsWithCode() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return changed.hasOnly(['userIDs', 'joinCode'])
+          && !(request.auth.uid in resource.data.userIDs)
+          && request.resource.data.userIDs == resource.data.userIDs.concat([request.auth.uid])
+          && request.resource.data.joinCode == resource.data.inviteCode;
+      }
+
+      allow read: if signedIn() && request.auth.uid in resource.data.userIDs;
+      allow create: if signedIn() && validGroup()
+        && request.resource.data.ownerID == request.auth.uid
+        && request.resource.data.userIDs == [request.auth.uid];
+      allow update: if signedIn() && validGroup()
+        && (joinsWithCode() || (request.auth.uid in resource.data.userIDs && allowedAccessChange()));
+      allow delete: if signedIn() && resource.data.ownerID == request.auth.uid;
+
+      match /rides/{rideID} {
+        function validRide() {
+          let ride = request.resource.data;
+          return ride.keys().hasOnly(['date', 'driverID', 'passengerIDs', 'note'])
+            && ride.date is timestamp
+            && ride.driverID is string
+            && ride.passengerIDs is list && ride.passengerIDs.size() > 0 && ride.passengerIDs.size() <= 100
+            && !(ride.driverID in ride.passengerIDs)
+            && ride.note is string && ride.note.size() <= 1000;
+        }
+
+        allow read, delete: if isMember(groupID);
+        allow create, update: if isMember(groupID) && validRide();
+      }
+    }
+
+    // Kod można sprawdzić, znając go w całości, ale nie da się pobrać listy kodów.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['groupID'])
+        && request.resource.data.groupID is string
+        && request.auth.uid in getAfter(groupPath(request.resource.data.groupID)).data.userIDs
+        && getAfter(groupPath(request.resource.data.groupID)).data.inviteCode == code;
+      allow delete: if isMember(resource.data.groupID);
+    }
+  }
+}

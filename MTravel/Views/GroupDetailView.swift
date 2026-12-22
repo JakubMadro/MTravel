@@ -10,16 +10,31 @@ struct GroupDetailView: View {
     @State private var absentIDs: Set<Member.ID> = []
     @State private var editedRide: RideDraft?
     @State private var editedGroup: CarpoolGroup?
+    @State private var isInviting = false
+    @State private var isConfirmingLeave = false
     @State private var isConfirmingDelete = false
 
     var body: some View {
-        if let group = store.group(groupID) {
-            content(group)
+        Group {
+            if let group = store.group(groupID) {
+                content(group)
+            } else {
+                ProgressView()
+            }
         }
+        // Grupa zniknęła: ktoś ją usunął albo to konto straciło do niej dostęp.
+        .onChange(of: store.group(groupID) == nil) { _, isGone in
+            if isGone { dismiss() }
+        }
+    }
+
+    private func displayName(_ member: Member) -> String {
+        member.userID == store.userID ? "\(member.name) (Ty)" : member.name
     }
 
     private func content(_ group: CarpoolGroup) -> some View {
         List {
+            if group.member(forUser: store.userID) == nil { identitySection(group) }
             nextRideSection(group)
             standingsSection(group)
             historySection(group)
@@ -28,32 +43,73 @@ struct GroupDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                ShareLink(item: group.shareText) {
-                    Label("Wyślij podsumowanie", systemImage: "square.and.arrow.up")
-                }
+                Button("Zaproś", systemImage: "person.badge.plus") { isInviting = true }
                 Menu("Więcej", systemImage: "ellipsis") {
+                    ShareLink(item: group.shareText) {
+                        Label("Wyślij podsumowanie", systemImage: "square.and.arrow.up")
+                    }
                     Button("Edytuj grupę", systemImage: "pencil") { editedGroup = group }
-                    Button("Usuń grupę", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                    if group.userIDs.count > 1 {
+                        Button("Opuść grupę", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                            isConfirmingLeave = true
+                        }
+                    }
+                    if group.ownerID == store.userID {
+                        Button("Usuń grupę", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                    }
                 }
             }
         }
         .sheet(item: $editedRide) { draft in
             RideEditorView(group: group, draft: draft) { ride in
-                store.saveRide(ride, in: groupID)
+                store.save(ride, in: groupID)
                 absentIDs = []
             }
         }
-        .sheet(item: $editedGroup) { group in
-            GroupEditorView(group: group, isNew: false, onSave: store.save)
+        .sheet(item: $editedGroup) { original in
+            GroupEditorView(group: original, isNew: false, userID: store.userID) { edited in
+                store.update(from: original, to: edited)
+            }
+        }
+        .sheet(isPresented: $isInviting) {
+            InviteView(group: group)
+        }
+        .alert("Opuścić grupę „\(group.name)”?", isPresented: $isConfirmingLeave) {
+            Button("Opuść", role: .destructive) { store.leave(group) }
+            Button("Anuluj", role: .cancel) {}
+        } message: {
+            Text("Twoje przejazdy zostaną w historii grupy. Wrócić można tylko z kodem zaproszenia.")
         }
         .alert("Usunąć grupę „\(group.name)”?", isPresented: $isConfirmingDelete) {
             Button("Usuń", role: .destructive) {
-                dismiss()
-                store.deleteGroup(groupID)
+                store.delete(group)
             }
             Button("Anuluj", role: .cancel) {}
         } message: {
-            Text("Zniknie też cała historia przejazdów. Tego nie da się cofnąć.")
+            Text("Zniknie u wszystkich, razem z historią przejazdów. Tego nie da się cofnąć.")
+        }
+    }
+
+    // MARK: - Kim jesteś
+
+    private func identitySection(_ group: CarpoolGroup) -> some View {
+        Section {
+            ForEach(group.activeMembers.filter { $0.userID == nil }) { member in
+                Button("To ja: \(member.name)") {
+                    var edited = group
+                    if let index = edited.members.firstIndex(of: member) {
+                        edited.members[index].userID = store.userID
+                    }
+                    store.update(from: group, to: edited)
+                }
+            }
+            Button("Dodaj mnie jako nową osobę") {
+                var edited = group
+                edited.members.append(Member(name: group.uniqueName(store.userName), userID: store.userID))
+                store.update(from: group, to: edited)
+            }
+        } header: {
+            Text("Kim jesteś w tej grupie?")
         }
     }
 
@@ -68,7 +124,7 @@ struct GroupDetailView: View {
                 Text("Teraz kolej na")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Text(driver?.name ?? "Brak kierowcy")
+                Text(driver.map(displayName) ?? "Brak kierowcy")
                     .font(.largeTitle.bold())
                     .accessibilityIdentifier("nextDriver")
                 if let today = group.ride(on: .now) {
@@ -80,7 +136,7 @@ struct GroupDetailView: View {
             .padding(.vertical, 4)
 
             ForEach(group.activeMembers) { member in
-                Toggle(member.name, isOn: Binding(
+                Toggle(displayName(member), isOn: Binding(
                     get: { !absentIDs.contains(member.id) },
                     set: { isGoing in
                         if isGoing { absentIDs.remove(member.id) } else { absentIDs.insert(member.id) }
@@ -115,7 +171,7 @@ struct GroupDetailView: View {
             ForEach(group.standings().filter { !$0.member.isArchived }.sorted { $0.points > $1.points }) { standing in
                 HStack {
                     VStack(alignment: .leading) {
-                        Text(standing.member.name)
+                        Text(displayName(standing.member))
                         Text("Za kierownicą: \(standing.drives)")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -151,7 +207,7 @@ struct GroupDetailView: View {
                 .buttonStyle(.plain)
                 .swipeActions {
                     Button("Usuń", systemImage: "trash", role: .destructive) {
-                        store.deleteRide(ride.id, in: groupID)
+                        store.delete(ride, in: groupID)
                     }
                 }
             }

@@ -26,6 +26,10 @@ enum PolishText {
 }
 
 extension CarpoolGroup {
+    var inviteText: String {
+        "Dołącz do grupy „\(name)” w aplikacji MTravel. Kod zaproszenia: \(InviteCode.formatted(inviteCode))"
+    }
+
     /// Podsumowanie do wysłania na czacie grupy.
     var shareText: String {
         var lines = ["🚗 \(name)"]

@@ -1,25 +1,33 @@
 import Foundation
 
-struct Member: Identifiable, Codable, Hashable {
-    var id = UUID()
+struct Member: Identifiable, Hashable {
+    var id = UUID().uuidString
     var name: String
     /// Osoba bez auta lub prawa jazdy nie jest proponowana jako kierowca.
     var canDrive = true
     /// Osoba, która odeszła z grupy, ale występuje w historii przejazdów.
     var isArchived = false
+    /// Konto, z którego korzysta ta osoba. Osoba bez aplikacji go nie ma.
+    var userID: String?
+    var addedAt = Date.now
 }
 
-struct Ride: Identifiable, Codable, Hashable {
-    var id = UUID()
+struct Ride: Identifiable, Hashable {
+    var id = UUID().uuidString
     var date: Date
     var driverID: Member.ID
     var passengerIDs: Set<Member.ID>
     var note = ""
 }
 
-struct CarpoolGroup: Identifiable, Codable, Hashable {
-    var id = UUID()
+struct CarpoolGroup: Identifiable, Hashable {
+    var id = UUID().uuidString
     var name: String
+    /// Konto, które może usunąć grupę i odłączać z niej innych.
+    var ownerID: String
+    /// Konta z dostępem do grupy.
+    var userIDs: [String]
+    var inviteCode = InviteCode.random()
     var members: [Member] = []
     var rides: [Ride] = []
 }
@@ -87,22 +95,52 @@ extension CarpoolGroup {
     }
 
     /// Ostatni przejazd zapisany w danym dniu.
-    func ride(on day: Date, calendar: Calendar = .current) -> Ride? {
-        ridesNewestFirst.first { calendar.isDate($0.date, inSameDayAs: day) }
+    func ride(on day: Date, excluding excludedRide: Ride.ID? = nil, calendar: Calendar = .current) -> Ride? {
+        ridesNewestFirst.first { $0.id != excludedRide && calendar.isDate($0.date, inSameDayAs: day) }
     }
 
-    /// Dodaje przejazd albo zastępuje istniejący o tym samym identyfikatorze.
-    mutating func save(_ ride: Ride) {
-        if let index = rides.firstIndex(where: { $0.id == ride.id }) {
-            rides[index] = ride
-        } else {
-            rides.append(ride)
-        }
+    func member(forUser userID: String) -> Member? { members.first { $0.userID == userID } }
+
+    /// Konta, które dołączyły kodem, ale nie wskazały jeszcze, kim są w grupie.
+    var unassignedUserIDs: [String] {
+        userIDs.filter { member(forUser: $0) == nil }
     }
 
-    /// Usuwa osobę. Jeśli ma już przejazdy, tylko ją archiwizuje, żeby nie zmienić bilansu innych.
+    /// Właściciel może usunąć każdego oprócz siebie, a pozostali tylko osoby bez konta.
+    func canRemove(_ member: Member, asUser userID: String) -> Bool {
+        member.userID == nil || (userID == ownerID && member.userID != userID)
+    }
+
+    /// Usuwa osobę i odbiera jej dostęp. Jeśli ma już przejazdy, zostaje w archiwum,
+    /// żeby nie zmienić bilansu innych.
     mutating func removeMember(_ id: Member.ID) {
+        if let userID = member(id)?.userID { removeAccess(userID) }
+        archiveOrDelete(id)
+    }
+
+    /// Odłącza konto i wymienia kod, żeby nie dało się wrócić ze starym zaproszeniem.
+    mutating func removeAccess(_ userID: String) {
+        userIDs.removeAll { $0 == userID }
+        inviteCode = InviteCode.random()
+    }
+
+    /// Konto samo opuszcza grupę. Własność przechodzi na najdłużej obecne z pozostałych kont.
+    mutating func leave(_ userID: String) {
+        userIDs.removeAll { $0 == userID }
+        if ownerID == userID, let next = userIDs.first { ownerID = next }
+        if let member = member(forUser: userID) { archiveOrDelete(member.id) }
+    }
+
+    /// Imię z dopisanym numerem, jeśli ktoś w grupie już takie nosi.
+    func uniqueName(_ name: String) -> String {
+        let taken = Set(activeMembers.map { $0.name.trimmed.lowercased() })
+        let candidates = [name] + (2...members.count + 2).map { "\(name) \($0)" }
+        return candidates.first { !taken.contains($0.lowercased()) } ?? name
+    }
+
+    private mutating func archiveOrDelete(_ id: Member.ID) {
         guard let index = members.firstIndex(where: { $0.id == id }) else { return }
+        members[index].userID = nil
         if rides.contains(where: { $0.driverID == id || $0.passengerIDs.contains(id) }) {
             members[index].isArchived = true
         } else {
@@ -119,6 +157,25 @@ extension CarpoolGroup {
         if Set(names).count < names.count { return "Dwie osoby mają to samo imię. Dopisz np. inicjał." }
         if !activeMembers.contains(where: \.canDrive) { return "Ktoś w grupie musi móc prowadzić." }
         return nil
+    }
+}
+
+enum InviteCode {
+    /// Bez znaków, które łatwo pomylić: 0 i O, 1 i I.
+    private static let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+    static let length = 8
+
+    static func random() -> String {
+        String((0..<length).map { _ in alphabet.randomElement()! })
+    }
+
+    /// Kod z tekstu wpisanego przez użytkownika, np. „abcd-2345”.
+    static func normalized(_ text: String) -> String {
+        text.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
+    }
+
+    static func formatted(_ code: String) -> String {
+        "\(code.prefix(4))-\(code.dropFirst(4))"
     }
 }
 
