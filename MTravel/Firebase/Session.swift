@@ -54,7 +54,7 @@ final class Session {
     static func message(for error: Error) -> String {
         let error = error as NSError
         guard error.domain == AuthErrors.domain, let code = AuthErrorCode(rawValue: error.code) else {
-            return "Coś poszło nie tak. Spróbuj ponownie."
+            return "Coś poszło nie tak (kod \(error.domain) \(error.code)). Spróbuj ponownie."
         }
         switch code {
         case .invalidEmail: return "To nie jest poprawny adres e-mail."
@@ -64,7 +64,7 @@ final class Session {
         case .networkError: return "Brak połączenia z internetem."
         case .tooManyRequests: return "Za dużo prób. Odczekaj chwilę i spróbuj ponownie."
         case .userDisabled: return "To konto zostało zablokowane."
-        default: return "Coś poszło nie tak. Spróbuj ponownie."
+        default: return "Coś poszło nie tak (kod \(error.code)). Spróbuj ponownie."
         }
     }
 

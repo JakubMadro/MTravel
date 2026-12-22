@@ -13,7 +13,7 @@ final class MTravelUITests: XCTestCase {
         signUp(app, name: "Ania")
         app.buttons["Utwórz grupę"].tap()
         let groupName = app.textFields["Np. Dojazdy do pracy"]
-        XCTAssertTrue(groupName.waitForExistence(timeout: 10))
+        require(groupName, in: app, timeout: 10)
         groupName.tap()
         groupName.typeText("Dojazdy do pracy")
         let newMember = app.textFields["Dodaj osobę"]
@@ -27,7 +27,7 @@ final class MTravelUITests: XCTestCase {
 
         waitForNextDriver(app, "Ania (Ty)")
         app.buttons["Zapisz przejazd"].tap()
-        XCTAssertTrue(app.navigationBars["Nowy przejazd"].waitForExistence(timeout: 10))
+        require(app.navigationBars["Nowy przejazd"], in: app, timeout: 10)
         takeScreenshot("3-przejazd")
         app.buttons["Zapisz"].tap()
         waitForNextDriver(app, "Bartek")
@@ -36,7 +36,7 @@ final class MTravelUITests: XCTestCase {
 
         app.buttons["Zaproś"].tap()
         let codeLabel = app.staticTexts["inviteCode"]
-        XCTAssertTrue(codeLabel.waitForExistence(timeout: 10))
+        require(codeLabel, in: app, timeout: 10)
         let code = codeLabel.label
         takeScreenshot("5-zaproszenie")
         app.buttons["Gotowe"].tap()
@@ -48,26 +48,26 @@ final class MTravelUITests: XCTestCase {
         signUp(app, name: "Bartek")
         app.buttons["Mam kod zaproszenia"].tap()
         let codeField = app.textFields["Kod zaproszenia"]
-        XCTAssertTrue(codeField.waitForExistence(timeout: 10))
+        require(codeField, in: app, timeout: 10)
         codeField.tap()
         codeField.typeText(code)
         app.buttons["Dołącz"].tap()
 
         let itsMe = app.buttons["To ja: Bartek"]
-        XCTAssertTrue(itsMe.waitForExistence(timeout: 20))
+        require(itsMe, in: app, timeout: 20)
         takeScreenshot("6-kim-jestes")
         itsMe.tap()
         waitForNextDriver(app, "Bartek (Ty)")
 
         app.swipeUp()
-        XCTAssertTrue(app.staticTexts["Historia"].waitForExistence(timeout: 10))
+        require(app.staticTexts["Historia"], in: app, timeout: 10)
         takeScreenshot("7-bilans")
     }
 
     @MainActor
     private func signUp(_ app: XCUIApplication, name: String) {
         let newAccount = app.buttons["Nowe konto"]
-        XCTAssertTrue(newAccount.waitForExistence(timeout: 30))
+        require(newAccount, in: app, timeout: 30)
         newAccount.tap()
         let fields = [
             (app.textFields["Imię"], name),
@@ -75,7 +75,7 @@ final class MTravelUITests: XCTestCase {
             (app.secureTextFields["Hasło"], "haslo-testowe"),
         ]
         for (field, text) in fields {
-            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            require(field, in: app, timeout: 10)
             field.tap()
             field.typeText(text)
         }
@@ -85,7 +85,7 @@ final class MTravelUITests: XCTestCase {
         // System może zaproponować zapisanie hasła.
         let notNow = app.buttons["Not Now"]
         if notNow.waitForExistence(timeout: 5) { notNow.tap() }
-        XCTAssertTrue(app.buttons["Mam kod zaproszenia"].waitForExistence(timeout: 20))
+        require(app.buttons["Mam kod zaproszenia"], in: app, timeout: 20)
     }
 
     @MainActor
@@ -94,6 +94,18 @@ final class MTravelUITests: XCTestCase {
             for: NSPredicate(format: "exists == true AND label == %@", name),
             evaluatedWith: app.staticTexts["nextDriver"])
         wait(for: [isNext], timeout: 20)
+    }
+
+    /// Przy błędzie wypisuje zawartość ekranu, żeby przyczynę było widać w logu.
+    @MainActor
+    private func require(
+        _ element: XCUIElement, in app: XCUIApplication, timeout: TimeInterval,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        guard !element.waitForExistence(timeout: timeout) else { return }
+        takeScreenshot("blad")
+        let texts = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex).map(\.label)
+        XCTFail("Brak elementu \(element). Na ekranie: \(texts.joined(separator: " | "))", file: file, line: line)
     }
 
     @MainActor
