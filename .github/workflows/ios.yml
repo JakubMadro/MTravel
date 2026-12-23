@@ -44,6 +44,13 @@ jobs:
           java-version: 25
       - run: npm ci
         working-directory: firebase
+      - name: Download Firestore emulator
+        run: |
+          for attempt in 1 2 3; do
+            firebase/node_modules/.bin/firebase setup:emulators:firestore && exit 0
+            sleep 10
+          done
+          exit 1
       - uses: actions/cache/restore@v5
         id: cache
         with:
