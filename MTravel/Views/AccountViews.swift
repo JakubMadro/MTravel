@@ -30,8 +30,7 @@ struct SignInView: View {
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    SecureField("Hasło", text: $password)
-                        .textContentType(.password)
+                    passwordField
                 } footer: {
                     if let message {
                         Text(message)
@@ -56,6 +55,23 @@ struct SignInView: View {
             .navigationTitle("MTravel")
             .onChange(of: isNewAccount) { message = nil }
         }
+    }
+
+    @ViewBuilder
+    private var passwordField: some View {
+        #if DEBUG
+        // Pole SecureField wywołuje systemowe okno „Zapisać hasło?”, które w losowym
+        // momencie zasłania ekran i psuje testy interfejsu.
+        if FirebaseSetup.usesEmulators {
+            TextField("Hasło", text: $password)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        } else {
+            SecureField("Hasło", text: $password).textContentType(.password)
+        }
+        #else
+        SecureField("Hasło", text: $password).textContentType(.password)
+        #endif
     }
 
     private func submit() {

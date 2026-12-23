@@ -7,7 +7,7 @@ enum FirebaseSetup {
     /// Zwraca `false`, gdy w aplikacji brakuje pliku GoogleService-Info.plist.
     static func configure() -> Bool {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-emulator") {
+        if usesEmulators {
             useEmulators()
             return true
         }
@@ -18,6 +18,8 @@ enum FirebaseSetup {
     }
 
     #if DEBUG
+    static let usesEmulators = ProcessInfo.processInfo.arguments.contains("-emulator")
+
     /// Lokalne emulatory z katalogu `firebase`, z danymi tylko w pamięci.
     private static func useEmulators() {
         let options = FirebaseOptions(

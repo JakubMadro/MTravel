@@ -11,59 +11,59 @@ final class MTravelUITests: XCTestCase {
         app.launch()
 
         signUp(app, name: "Ania")
-        app.buttons["Utwórz grupę"].tap()
+        tap(app.buttons["Utwórz grupę"], in: app)
         let groupName = app.textFields["Np. Dojazdy do pracy"]
         require(groupName, in: app, timeout: 10)
-        groupName.tap()
+        tap(groupName, in: app)
         groupName.typeText("Dojazdy do pracy")
         let newMember = app.textFields["Dodaj osobę"]
         let add = app.buttons["Dodaj"]
         for person in ["Bartek", "Celina"] {
-            newMember.tap()
+            tap(newMember, in: app)
             newMember.typeText(person)
             let canAdd = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: add)
             wait(for: [canAdd], timeout: 10)
-            add.tap()
+            tap(add, in: app)
         }
         takeScreenshot("2-nowa-grupa")
-        app.buttons["Zapisz"].tap()
+        tap(app.buttons["Zapisz"], in: app)
 
         waitForNextDriver(app, "Ania (Ty)")
-        app.buttons["Zapisz przejazd"].tap()
+        tap(app.buttons["Zapisz przejazd"], in: app)
         require(app.navigationBars["Nowy przejazd"], in: app, timeout: 10)
         takeScreenshot("3-przejazd")
-        app.buttons["Zapisz"].tap()
+        tap(app.buttons["Zapisz"], in: app)
         waitForNextDriver(app, "Bartek")
         XCTAssertTrue(app.navigationBars["Nowy przejazd"].waitForNonExistence(timeout: 10))
         takeScreenshot("4-kolejka")
 
-        app.buttons["Zaproś"].tap()
+        tap(app.buttons["Zaproś"], in: app)
         let codeLabel = app.descendants(matching: .any)["inviteCode"].firstMatch
         require(codeLabel, in: app, timeout: 10)
         let code = codeLabel.label
         takeScreenshot("5-zaproszenie")
-        app.buttons["Gotowe"].tap()
+        tap(app.buttons["Gotowe"], in: app)
         XCTAssertTrue(codeLabel.waitForNonExistence(timeout: 10))
 
         // Pierwszy przycisk na pasku to powrót do listy grup.
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.navigationBars.buttons.element(boundBy: 0), in: app)
         require(app.buttons["Konto"], in: app, timeout: 10)
-        app.buttons["Konto"].tap()
+        tap(app.buttons["Konto"], in: app)
         require(app.buttons["Wyloguj się"], in: app, timeout: 10)
-        app.buttons["Wyloguj się"].tap()
+        tap(app.buttons["Wyloguj się"], in: app)
 
         signUp(app, name: "Bartek")
-        app.buttons["Mam kod zaproszenia"].tap()
+        tap(app.buttons["Mam kod zaproszenia"], in: app)
         let codeField = app.textFields["Kod zaproszenia"]
         require(codeField, in: app, timeout: 10)
-        codeField.tap()
+        tap(codeField, in: app)
         codeField.typeText(code)
-        app.buttons["Dołącz"].tap()
+        tap(app.buttons["Dołącz"], in: app)
 
         let itsMe = app.buttons["To ja: Bartek"]
         require(itsMe, in: app, timeout: 20)
         takeScreenshot("6-kim-jestes")
-        itsMe.tap()
+        tap(itsMe, in: app)
         waitForNextDriver(app, "Bartek (Ty)")
 
         for _ in 0..<3 where !app.staticTexts["Historia"].exists { app.swipeUp() }
@@ -75,23 +75,19 @@ final class MTravelUITests: XCTestCase {
     private func signUp(_ app: XCUIApplication, name: String) {
         let newAccount = app.buttons["Nowe konto"]
         require(newAccount, in: app, timeout: 30)
-        newAccount.tap()
+        tap(newAccount, in: app)
         let fields = [
             (app.textFields["Imię"], name),
             (app.textFields["E-mail"], "\(name.lowercased())-\(UUID().uuidString.prefix(8))@example.com"),
-            (app.secureTextFields["Hasło"], "haslo-testowe"),
+            (app.textFields["Hasło"], "haslo-testowe"),
         ]
         for (field, text) in fields {
             require(field, in: app, timeout: 10)
-            field.tap()
+            tap(field, in: app)
             field.typeText(text)
         }
         takeScreenshot("1-konto-\(name)")
-        app.buttons["Załóż konto"].tap()
-
-        // System może zaproponować zapisanie hasła.
-        let notNow = app.buttons["Not Now"]
-        if notNow.waitForExistence(timeout: 5) { notNow.tap() }
+        tap(app.buttons["Załóż konto"], in: app)
         require(app.buttons["Mam kod zaproszenia"], in: app, timeout: 20)
     }
 
@@ -110,6 +106,24 @@ final class MTravelUITests: XCTestCase {
         file: StaticString = #filePath, line: UInt = #line
     ) {
         guard !element.waitForExistence(timeout: timeout) else { return }
+        failWithScreen("Brak elementu \(element).", in: app, file: file, line: line)
+    }
+
+    @MainActor
+    private func tap(
+        _ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let isReady = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND isHittable == true"), object: element)
+        guard XCTWaiter.wait(for: [isReady], timeout: 20) == .completed else {
+            failWithScreen("Nie da się dotknąć: \(element).", in: app, file: file, line: line)
+            return
+        }
+        element.tap()
+    }
+
+    @MainActor
+    private func failWithScreen(_ message: String, in app: XCUIApplication, file: StaticString, line: UInt) {
         takeScreenshot("blad")
         let screen = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")].map { source in
             source.debugDescription
@@ -118,7 +132,7 @@ final class MTravelUITests: XCTestCase {
                 .map { $0.trimmingCharacters(in: .whitespaces) }
                 .joined(separator: " | ")
         }
-        XCTFail("Brak elementu \(element). Aplikacja: \(screen[0]) System: \(screen[1])", file: file, line: line)
+        XCTFail("\(message) Aplikacja: \(screen[0]) System: \(screen[1])", file: file, line: line)
     }
 
     @MainActor
