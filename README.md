@@ -30,7 +30,7 @@ npx firebase deploy --only firestore:rules --config ../firebase.json --project I
 
 ## Testy
 
-Node 22 i Java 25 uruchamiają lokalne emulatory Firebase. Żaden test nie łączy się z prawdziwym projektem.
+Node 24 i Java 25 uruchamiają lokalne emulatory Firebase. Żaden test nie łączy się z prawdziwym projektem.
 
 - Reguły dostępu: `npm test` w katalogu `firebase`.
 - Test interfejsu wymaga działających emulatorów: `firebase/node_modules/.bin/firebase emulators:start --project demo-mtravel --only auth,firestore`, a potem ⌘U w Xcode.

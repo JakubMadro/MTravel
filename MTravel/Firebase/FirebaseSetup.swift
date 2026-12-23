@@ -35,6 +35,7 @@ enum FirebaseSetup {
         firestore.useEmulator(withHost: "127.0.0.1", port: 8080)
         let settings = firestore.settings
         settings.cacheSettings = MemoryCacheSettings()
+        settings.isSSLEnabled = false // Emulator nie obsługuje szyfrowania.
         firestore.settings = settings
     }
     #endif
