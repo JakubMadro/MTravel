@@ -111,8 +111,14 @@ final class MTravelUITests: XCTestCase {
     ) {
         guard !element.waitForExistence(timeout: timeout) else { return }
         takeScreenshot("blad")
-        let texts = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex).map(\.label)
-        XCTFail("Brak elementu \(element). Na ekranie: \(texts.joined(separator: " | "))", file: file, line: line)
+        let screen = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")].map { source in
+            source.debugDescription
+                .components(separatedBy: "\n")
+                .filter { $0.contains("label:") || $0.contains("Sheet") || $0.contains("Alert") }
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .joined(separator: " | ")
+        }
+        XCTFail("Brak elementu \(element). Aplikacja: \(screen[0]) System: \(screen[1])", file: file, line: line)
     }
 
     @MainActor
