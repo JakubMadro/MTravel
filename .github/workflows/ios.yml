@@ -31,8 +31,8 @@ jobs:
       - run: npm test
 
   app:
-    runs-on: macos-26
-    timeout-minutes: 60
+    runs-on: macos-26-intel # Maszyny arm64 bywają niedostępne godzinami.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
