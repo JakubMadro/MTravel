@@ -81,6 +81,9 @@ jobs:
             "set -o pipefail; xcodebuild test-without-building -project MTravel.xcodeproj -scheme MTravel \
               -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build \
               -parallel-testing-enabled NO -resultBundlePath TestResults.xcresult | xcbeautify --renderer github-actions"
+      - name: Show emulator log
+        if: failure()
+        run: tail -c 20000 firestore-debug.log || true
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots

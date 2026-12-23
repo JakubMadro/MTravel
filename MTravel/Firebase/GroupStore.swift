@@ -45,6 +45,11 @@ final class GroupStore {
         rideListeners = [:]
     }
 
+    /// Komunikat z kodem Firestore, dzięki któremu zgłoszony błąd da się zdiagnozować.
+    static func message(_ text: String, for error: Error) -> String {
+        "\(text) Sprawdź internet i spróbuj ponownie. (kod \((error as NSError).code))"
+    }
+
     // MARK: - Zmiany
 
     func create(_ group: CarpoolGroup) {
@@ -165,7 +170,7 @@ final class GroupStore {
             do {
                 try await operation()
             } catch {
-                errorMessage = "Nie udało się zapisać zmiany. Sprawdź internet i spróbuj ponownie."
+                errorMessage = Self.message("Nie udało się zapisać zmiany.", for: error)
             }
         }
     }

@@ -80,7 +80,7 @@ struct JoinGroupView: View {
             } catch let error as GroupStore.JoinError {
                 message = error.localizedDescription
             } catch {
-                message = "Nie udało się dołączyć. Sprawdź internet i spróbuj ponownie."
+                message = GroupStore.message("Nie udało się dołączyć.", for: error)
             }
             isWorking = false
         }
