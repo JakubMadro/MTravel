@@ -31,7 +31,12 @@ jobs:
       - run: npm test
 
   app:
-    runs-on: macos-26-intel # Maszyny arm64 bywają niedostępne godzinami.
+    # Oba rodzaje maszyn, bo GitHubowi co jakiś czas brakuje jednego z nich.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
@@ -82,5 +87,5 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.os }}
           path: screenshots
