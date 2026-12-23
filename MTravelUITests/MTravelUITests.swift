@@ -14,13 +14,11 @@ final class MTravelUITests: XCTestCase {
         tap(app.buttons["Utwórz grupę"], in: app)
         let groupName = app.textFields["Np. Dojazdy do pracy"]
         require(groupName, in: app, timeout: 90)
-        tap(groupName, in: app)
-        groupName.typeText("Dojazdy do pracy")
+        type("Dojazdy do pracy", into: groupName, in: app)
         let newMember = app.textFields["Dodaj osobę"]
         let add = app.buttons["Dodaj"]
         for person in ["Bartek", "Celina"] {
-            tap(newMember, in: app)
-            newMember.typeText(person)
+            type(person, into: newMember, in: app)
             let canAdd = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: add)
             wait(for: [canAdd], timeout: 90)
             tap(add, in: app)
@@ -56,8 +54,7 @@ final class MTravelUITests: XCTestCase {
         tap(app.buttons["Mam kod zaproszenia"], in: app)
         let codeField = app.textFields["Kod zaproszenia"]
         require(codeField, in: app, timeout: 90)
-        tap(codeField, in: app)
-        codeField.typeText(code)
+        type(code, into: codeField, in: app)
         tap(app.buttons["Dołącz"], in: app)
 
         let itsMe = app.buttons["To ja: Bartek"]
@@ -83,8 +80,7 @@ final class MTravelUITests: XCTestCase {
         ]
         for (field, text) in fields {
             require(field, in: app, timeout: 90)
-            tap(field, in: app)
-            field.typeText(text)
+            type(text, into: field, in: app)
         }
         takeScreenshot("1-konto-\(name)")
         tap(app.buttons["Załóż konto"], in: app)
@@ -120,6 +116,24 @@ final class MTravelUITests: XCTestCase {
             return
         }
         element.tap()
+    }
+
+    /// Pisze dopiero, gdy pole ma kursor. Na wolnej maszynie klawiatura potrafi przejąć pierwsze dotknięcie.
+    @MainActor
+    private func type(
+        _ text: String, into field: XCUIElement, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        for _ in 0..<3 {
+            tap(field, in: app, file: file, line: line)
+            let isFocused = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+            if XCTWaiter.wait(for: [isFocused], timeout: 20) == .completed {
+                field.typeText(text)
+                return
+            }
+        }
+        failWithScreen("Pole nie dostaje kursora: \(field).", in: app, file: file, line: line)
     }
 
     @MainActor
